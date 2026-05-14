@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>待办事项应用</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+      background: linear-gradient(135deg, #eef4ff, #f8fbff);
+      color: #222;
+    }
+    .app {
+      max-width: 760px;
+      margin: 32px auto;
+      background: #fff;
+      border-radius: 18px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.08);
+      overflow: hidden;
+    }
+    .header {
+      padding: 28px 24px 18px;
+      background: linear-gradient(135deg, #4f8cff, #6aa7ff);
+      color: #fff;
+    }
+    .header h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+    }
+    .header p {
+      margin: 0;
+      opacity: 0.92;
+      font-size: 14px;
+    }
+    .content {
+      padding: 20px 24px 28px;
+    }
+    .input-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .input-row input {
+      flex: 1;
+      min-width: 220px;
+      padding: 14px 16px;
+      border: 1px solid #d8e2f0;
+      border-radius: 12px;
+      font-size: 16px;
+      outline: none;
+    }
+    .input-row input:focus {
+      border-color: #4f8cff;
+      box-shadow: 0 0 0 3px rgba(79,140,255,0.12);
+    }
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: 0.2s;
+    }
+    button:hover { transform: translateY(-1px); }
+    .btn-primary {
+      background: #4f8cff;
+      color: #fff;
+    }
+    .btn-secondary {
+      background: #eef4ff;
+      color: #2d5fd3;
+    }
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .filter-btn.active {
+      background: #4f8cff;
+      color: #fff;
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .stats {
+      margin-bottom: 14px;
+      font-size: 14px;
+      color: #667085;
+    }
+    .todo-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 10px;
+    }
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #f8fbff;
+      border: 1px solid #e6eefb;
+      padding: 14px 16px;
+      border-radius: 14px;
+    }
+    .todo-item.completed .todo-text {
+      text-decoration: line-through;
+      color: #98a2b3;
+    }
+    .todo-check {
+      width: 20px;
+      height: 20px;
+      cursor: pointer;
+    }
+    .todo-text {
+      flex: 1;
+      font-size: 16px;
+      word-break: break-all;
+    }
+    .todo-time {
+      font-size: 12px;
+      color: #98a2b3;
+      margin-top: 4px;
+    }
+    .todo-main {
+      flex: 1;
+      min-width: 0;
+    }
+    .delete-btn {
+      background: #ffe8e8;
+      color: #d33;
+      padding: 8px 12px;
+      border-radius: 10px;
+    }
+    .empty {
+      text-align: center;
+      color: #98a2b3;
+      padding: 36px 12px;
+      border: 1px dashed #d8e2f0;
+      border-radius: 14px;
+      background: #fcfdff;
+    }
+    .footer-note {
+      margin-top: 18px;
+      font-size: 12px;
+      color: #98a2b3;
+      line-height: 1.7;
+    }
+    .file-input {
+      display: none;
+    }
+    @media (max-width: 640px) {
+      .app { margin: 0; min-height: 100vh; border-radius: 0; }
+      .content { padding: 16px; }
+      .header { padding: 22px 16px 16px; }
+      .toolbar { align-items: stretch; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>待办事项应用</h1>
+      <p>支持本地文件持久化保存与导入恢复</p>
+    </div>
+
+    <div class="content">
+      <div class="input-row">
+        <input id="todoInput" type="text" placeholder="输入待办事项，按回车也可添加" />
+        <button class="btn-primary" id="addBtn">新增事项</button>
+      </div>
+
+      <div class="toolbar">
+        <div class="filters">
+          <button class="btn-secondary filter-btn active" data-filter="all">全部</button>
+          <button class="btn-secondary filter-btn" data-filter="active">未完成</button>
+          <button class="btn-secondary filter-btn" data-filter="completed">已完成</button>
+        </div>
+
+        <div class="actions">
+          <button class="btn-secondary" id="saveFileBtn">保存到本地文件</button>
+          <button class="btn-secondary" id="loadFileBtn">从本地文件恢复</button>
+          <button class="btn-secondary" id="clearCompletedBtn">清除已完成</button>
+          <input type="file" id="fileInput" class="file-input" accept=".json,application/json" />
+        </div>
+      </div>
+
+      <div class="stats" id="stats"></div>
+      <ul class="todo-list" id="todoList"></ul>
+
+      <div class="footer-note">
+        说明：<br>
+        1. 应用会自动保存到浏览器本地存储。<br>
+        2. 点击“保存到本地文件”可将待办数据导出为 JSON 文件，实现本地文件级持久化。<br>
+        3. 点击“从本地文件恢复”可重新导入之前保存的数据。
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'todo_app_data_v1';
+
+    let todos = [];
+    let currentFilter = 'all';
+
+    const todoInput = document.getElementById('todoInput');
+    const addBtn = document.getElementById('addBtn');
+    const todoList = document.getElementById('todoList');
+    const stats = document.getElementById('stats');
+    const saveFileBtn = document.getElementById('saveFileBtn');
+    const loadFileBtn = document.getElementById('loadFileBtn');
+    const clearCompletedBtn = document.getElementById('clearCompletedBtn');
+    const fileInput = document.getElementById('fileInput');
+    const filterButtons = document.querySelectorAll('.filter-btn');
+
+    function formatTime(timestamp) {
+      const d = new Date(timestamp);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      const h = String(d.getHours()).padStart(2, '0');
+      const min = String(d.getMinutes()).padStart(2, '0');
+      return `${y}-${m}-${day} ${h}:${min}`;
+    }
+
+    function saveToLocalStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+    }
+
+    function loadFromLocalStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          todos = parsed;
+        }
+      } catch (e) {
+        console.warn('读取本地存储失败:', e);
+      }
+    }
+
+    function addTodo(text) {
+      const value = text.trim();
+      if (!value) {
+        alert('请输入待办事项内容');
+        return;
+      }
+      todos.unshift({
+        id: Date.now() + Math.random().toString(16).slice(2),
+        text: value,
+        completed: false,
+        createdAt: Date.now()
+      });
+      todoInput.value = '';
+      persistAndRender();
+    }
+
+    function toggleTodo(id) {
+      todos = todos.map(todo =>
+        todo.id === id ? { ...todo, completed: !todo.completed } : todo
+      );
+      persistAndRender();
+    }
+
+    function deleteTodo(id) {
+      todos = todos.filter(todo => todo.id !== id);
+      persistAndRender();
+    }
+
+    function clearCompleted() {
+      todos = todos.filter(todo => !todo.completed);
+      persistAndRender();
+    }
+
+    function getFilteredTodos() {
+      if (currentFilter === 'active') {
+        return todos.filter(todo => !todo.completed);
+      }
+      if (currentFilter === 'completed') {
+        return todos.filter(todo => todo.completed);
+      }
+      return todos;
+    }
+
+    function updateStats() {
+      const total = todos.length;
+      const completed = todos.filter(t => t.completed).length;
+      const active = total - completed;
+      stats.textContent = `共 ${total} 项，未完成 ${active} 项，已完成 ${completed} 项`;
+    }
+
+    function render() {
+      updateStats();
+      const list = getFilteredTodos();
+
+      filterButtons.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.filter === currentFilter);
+      });
+
+      if (!list.length) {
+        todoList.innerHTML = '<div class="empty">当前没有待办事项</div>';
+        return;
+      }
+
+      todoList.innerHTML = list.map(todo => `
+        <li class="todo-item ${todo.completed ? 'completed' : ''}">
+          <input class="todo-check" type="checkbox" ${todo.completed ? 'checked' : ''} onchange="window.__toggleTodo('${todo.id}')" />
+          <div class="todo-main">
+            <div class="todo-text">${escapeHtml(todo.text)}</div>
+            <div class="todo-time">创建时间：${formatTime(todo.createdAt)}</div>
+          </div>
+          <button class="delete-btn" onclick="window.__deleteTodo('${todo.id}')">删除</button>
+        </li>
+      `).join('');
+    }
+
+    function persistAndRender() {
+      saveToLocalStorage();
+      render();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function exportToFile() {
+      const data = {
+        app: 'todo-app',
+        version: 1,
+        exportedAt: Date.now(),
+        todos
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      const time = new Date();
+      const filename = `todos_${time.getFullYear()}${String(time.getMonth()+1).padStart(2,'0')}${String(time.getDate()).padStart(2,'0')}_${String(time.getHours()).padStart(2,'0')}${String(time.getMinutes()).padStart(2,'0')}${String(time.getSeconds()).padStart(2,'0')}.json`;
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }
+
+    function importFromFile(file) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const result = JSON.parse(e.target.result);
+          let importedTodos = [];
+
+          if (Array.isArray(result)) {
+            importedTodos = result;
+          } else if (result && Array.isArray(result.todos)) {
+            importedTodos = result.todos;
+          } else {
+            throw new Error('文件格式不正确');
+          }
+
+          todos = importedTodos.map(item => ({
+            id: item.id || (Date.now() + Math.random().toString(16).slice(2)),
+            text: String(item.text || ''),
+            completed: Boolean(item.completed),
+            createdAt: item.createdAt || Date.now()
+          })).filter(item => item.text.trim());
+
+          persistAndRender();
+          alert('数据恢复成功');
+        } catch (err) {
+          alert('导入失败：文件内容不是有效的待办数据');
+          console.error(err);
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    addBtn.addEventListener('click', () => addTodo(todoInput.value));
+    todoInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addTodo(todoInput.value);
+    });
+
+    filterButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentFilter = btn.dataset.filter;
+        render();
+      });
+    });
+
+    clearCompletedBtn.addEventListener('click', () => {
+      if (!todos.some(t => t.completed)) {
+        alert('没有已完成事项可清除');
+        return;
+      }
+      clearCompleted();
+    });
+
+    saveFileBtn.addEventListener('click', exportToFile);
+    loadFileBtn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) importFromFile(file);
+      e.target.value = '';
+    });
+
+    window.__toggleTodo = toggleTodo;
+    window.__deleteTodo = deleteTodo;
+
+    loadFromLocalStorage();
+    render();
+  </script>
+</body>
+</html>

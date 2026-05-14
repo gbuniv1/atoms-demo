@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>待办事项应用</title>
+  <style>
+    :root{
+      --bg:#f5f7fb;
+      --card:#ffffff;
+      --text:#1f2937;
+      --muted:#6b7280;
+      --primary:#4f46e5;
+      --primary-hover:#4338ca;
+      --danger:#ef4444;
+      --border:#e5e7eb;
+      --shadow:0 10px 30px rgba(0,0,0,.08);
+      --done:#9ca3af;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+      background:linear-gradient(135deg,#eef2ff 0%,#f8fafc 100%);
+      color:var(--text);
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+    }
+    .app{
+      width:100%;
+      max-width:680px;
+      background:var(--card);
+      border-radius:20px;
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .header{
+      padding:28px 28px 18px;
+      background:linear-gradient(135deg,var(--primary),#7c3aed);
+      color:#fff;
+    }
+    .header h1{
+      margin:0 0 8px;
+      font-size:28px;
+      font-weight:700;
+    }
+    .header p{
+      margin:0;
+      opacity:.9;
+      font-size:14px;
+    }
+    .content{
+      padding:22px 24px 24px;
+    }
+    .input-row{
+      display:flex;
+      gap:12px;
+      margin-bottom:18px;
+    }
+    .input-row input{
+      flex:1;
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:14px 16px;
+      font-size:16px;
+      outline:none;
+      transition:.2s;
+    }
+    .input-row input:focus{
+      border-color:var(--primary);
+      box-shadow:0 0 0 4px rgba(79,70,229,.12);
+    }
+    .input-row button{
+      border:none;
+      background:var(--primary);
+      color:#fff;
+      padding:0 20px;
+      border-radius:12px;
+      font-size:15px;
+      cursor:pointer;
+      transition:.2s;
+      min-width:90px;
+    }
+    .input-row button:hover{
+      background:var(--primary-hover);
+    }
+    .toolbar{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      margin-bottom:18px;
+      flex-wrap:wrap;
+    }
+    .filters{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+    }
+    .filter-btn{
+      border:1px solid var(--border);
+      background:#fff;
+      color:var(--text);
+      padding:8px 14px;
+      border-radius:999px;
+      font-size:14px;
+      cursor:pointer;
+      transition:.2s;
+    }
+    .filter-btn.active{
+      background:var(--primary);
+      color:#fff;
+      border-color:var(--primary);
+    }
+    .summary{
+      color:var(--muted);
+      font-size:14px;
+    }
+    .list{
+      list-style:none;
+      padding:0;
+      margin:0;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+    .item{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      padding:14px 14px;
+      border:1px solid var(--border);
+      border-radius:14px;
+      background:#fff;
+      transition:.2s;
+    }
+    .item:hover{
+      transform:translateY(-1px);
+      box-shadow:0 8px 20px rgba(0,0,0,.05);
+    }
+    .check{
+      width:20px;
+      height:20px;
+      cursor:pointer;
+      accent-color:var(--primary);
+      flex-shrink:0;
+    }
+    .task-text{
+      flex:1;
+      font-size:15px;
+      line-height:1.5;
+      word-break:break-all;
+    }
+    .item.done .task-text{
+      text-decoration:line-through;
+      color:var(--done);
+    }
+    .actions{
+      display:flex;
+      gap:8px;
+    }
+    .icon-btn{
+      border:none;
+      background:#f3f4f6;
+      color:var(--text);
+      width:36px;
+      height:36px;
+      border-radius:10px;
+      cursor:pointer;
+      transition:.2s;
+      font-size:16px;
+    }
+    .icon-btn:hover{
+      background:#e5e7eb;
+    }
+    .icon-btn.delete:hover{
+      background:#fee2e2;
+      color:var(--danger);
+    }
+    .empty{
+      text-align:center;
+      color:var(--muted);
+      padding:28px 12px;
+      border:1px dashed var(--border);
+      border-radius:14px;
+      background:#fafafa;
+    }
+    .footer-actions{
+      margin-top:18px;
+      display:flex;
+      justify-content:flex-end;
+    }
+    .clear-btn{
+      border:none;
+      background:#111827;
+      color:#fff;
+      padding:10px 16px;
+      border-radius:10px;
+      cursor:pointer;
+      transition:.2s;
+      font-size:14px;
+    }
+    .clear-btn:hover{
+      opacity:.88;
+    }
+    .edit-input{
+      width:100%;
+      border:1px solid var(--primary);
+      border-radius:8px;
+      padding:8px 10px;
+      font-size:15px;
+      outline:none;
+    }
+    @media (max-width:640px){
+      .input-row{
+        flex-direction:column;
+      }
+      .input-row button{
+        height:48px;
+      }
+      .toolbar{
+        align-items:flex-start;
+      }
+      .header h1{
+        font-size:24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>待办事项</h1>
+      <p>记录今天要完成的事情，支持新增、完成、编辑、筛选与本地保存。</p>
+    </div>
+
+    <div class="content">
+      <div class="input-row">
+        <input id="taskInput" type="text" placeholder="输入新的待办事项..." maxlength="120" />
+        <button id="addBtn">添加</button>
+      </div>
+
+      <div class="toolbar">
+        <div class="filters">
+          <button class="filter-btn active" data-filter="all">全部</button>
+          <button class="filter-btn" data-filter="active">未完成</button>
+          <button class="filter-btn" data-filter="done">已完成</button>
+        </div>
+        <div class="summary" id="summary">共 0 项，已完成 0 项</div>
+      </div>
+
+      <ul class="list" id="taskList"></ul>
+
+      <div class="footer-actions">
+        <button class="clear-btn" id="clearDoneBtn">清除已完成</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const taskInput = document.getElementById('taskInput');
+    const addBtn = document.getElementById('addBtn');
+    const taskList = document.getElementById('taskList');
+    const summary = document.getElementById('summary');
+    const clearDoneBtn = document.getElementById('clearDoneBtn');
+    const filterBtns = document.querySelectorAll('.filter-btn');
+
+    let tasks = JSON.parse(localStorage.getItem('todo-app-tasks') || '[]');
+    let currentFilter = 'all';
+
+    function saveTasks() {
+      localStorage.setItem('todo-app-tasks', JSON.stringify(tasks));
+    }
+
+    function updateSummary() {
+      const total = tasks.length;
+      const done = tasks.filter(t => t.completed).length;
+      summary.textContent = `共 ${total} 项，已完成 ${done} 项`;
+    }
+
+    function getFilteredTasks() {
+      if (currentFilter === 'active') return tasks.filter(t => !t.completed);
+      if (currentFilter === 'done') return tasks.filter(t => t.completed);
+      return tasks;
+    }
+
+    function renderTasks() {
+      const filtered = getFilteredTasks();
+      taskList.innerHTML = '';
+
+      if (!filtered.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = currentFilter === 'all'
+          ? '暂无待办事项，开始添加你的第一个任务吧。'
+          : currentFilter === 'active'
+            ? '没有未完成任务。'
+            : '没有已完成任务。';
+        taskList.appendChild(empty);
+      } else {
+        filtered.forEach(task => {
+          const li = document.createElement('li');
+          li.className = 'item' + (task.completed ? ' done' : '');
+          li.dataset.id = task.id;
+
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.className = 'check';
+          checkbox.checked = task.completed;
+          checkbox.addEventListener('change', () => toggleTask(task.id));
+
+          const textWrap = document.createElement('div');
+          textWrap.className = 'task-text';
+          textWrap.textContent = task.text;
+
+          const actions = document.createElement('div');
+          actions.className = 'actions';
+
+          const editBtn = document.createElement('button');
+          editBtn.className = 'icon-btn';
+          editBtn.title = '编辑';
+          editBtn.textContent = '✎';
+          editBtn.addEventListener('click', () => startEdit(task.id, textWrap));
+
+          const delBtn = document.createElement('button');
+          delBtn.className = 'icon-btn delete';
+          delBtn.title = '删除';
+          delBtn.textContent = '🗑';
+          delBtn.addEventListener('click', () => deleteTask(task.id));
+
+          actions.appendChild(editBtn);
+          actions.appendChild(delBtn);
+
+          li.appendChild(checkbox);
+          li.appendChild(textWrap);
+          li.appendChild(actions);
+          taskList.appendChild(li);
+        });
+      }
+
+      updateSummary();
+      saveTasks();
+    }
+
+    function addTask() {
+      const text = taskInput.value.trim();
+      if (!text) {
+        taskInput.focus();
+        return;
+      }
+      tasks.unshift({
+        id: Date.now().toString(),
+        text,
+        completed: false
+      });
+      taskInput.value = '';
+      renderTasks();
+      taskInput.focus();
+    }
+
+    function toggleTask(id) {
+      tasks = tasks.map(task =>
+        task.id === id ? { ...task, completed: !task.completed } : task
+      );
+      renderTasks();
+    }
+
+    function deleteTask(id) {
+      tasks = tasks.filter(task => task.id !== id);
+      renderTasks();
+    }
+
+    function clearDone() {
+      tasks = tasks.filter(task => !task.completed);
+      renderTasks();
+    }
+
+    function startEdit(id, textWrap) {
+      const task = tasks.find(t => t.id === id);
+      if (!task) return;
+
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'edit-input';
+      input.value = task.text;
+      textWrap.replaceWith(input);
+      input.focus();
+      input.select();
+
+      function finish(save) {
+        const newText = input.value.trim();
+        if (save && newText) {
+          tasks = tasks.map(t => t.id === id ? { ...t, text: newText } : t);
+        }
+        renderTasks();
+      }
+
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') finish(true);
+        if (e.key === 'Escape') finish(false);
+      });
+
+      input.addEventListener('blur', () => finish(true));
+    }
+
+    addBtn.addEventListener('click', addTask);
+    taskInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addTask();
+    });
+
+    clearDoneBtn.addEventListener('click', clearDone);
+
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentFilter = btn.dataset.filter;
+        filterBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderTasks();
+      });
+    });
+
+    renderTasks();
+  </script>
+</body>
+</html>

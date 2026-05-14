@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>数据报表管理网站</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial}
+    body{margin:0;background:#f5f6fa;color:#333}
+    header{background:#34495e;color:#ecf0f1;padding:16px 24px;display:flex;align-items:center;justify-content:space-between}
+    header h1{margin:0;font-size:20px}
+    header small{opacity:.8}
+    main{padding:16px;max-width:1100px;margin:0 auto}
+    .panel{background:#fff;border-radius:8px;padding:16px 20px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+    .panel-title{font-size:16px;margin-bottom:10px;font-weight:600;border-left:4px solid #3498db;padding-left:8px}
+    .form-row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+    .form-group{flex:1 1 160px;min-width:140px}
+    label{display:block;font-size:12px;margin-bottom:2px;color:#555}
+    input[type="text"],input[type="date"],input[type="number"],textarea,select{
+      width:100%;padding:6px 8px;border:1px solid #ccc;border-radius:4px;font-size:13px;
+    }
+    textarea{min-height:36px;resize:vertical}
+    .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    button{
+      border:none;border-radius:4px;padding:6px 12px;font-size:13px;cursor:pointer;
+      display:inline-flex;align-items:center;gap:4px;
+    }
+    button.primary{background:#3498db;color:#fff}
+    button.secondary{background:#ecf0f1;color:#333}
+    button.danger{background:#e74c3c;color:#fff}
+    button:disabled{opacity:.6;cursor:not-allowed}
+    .table-wrapper{overflow:auto;max-height:500px;border-radius:6px;border:1px solid #e0e0e0}
+    table{border-collapse:collapse;width:100%;font-size:13px;min-width:700px}
+    th,td{border-bottom:1px solid #eee;padding:8px 6px;text-align:left}
+    th{background:#fafafa;position:sticky;top:0;z-index:1;font-weight:600}
+    th.sortable{cursor:pointer;user-select:none}
+    th.sortable span{font-size:11px;opacity:.7;margin-left:2px}
+    tr:nth-child(even){background:#fafafa}
+    tr:hover{background:#f1f7ff}
+    .tag{display:inline-block;padding:2px 6px;border-radius:10px;font-size:11px;background:#ecf0f1}
+    .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:6px}
+    .toolbar-left,.toolbar-right{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    .file-input{position:relative;overflow:hidden;display:inline-block}
+    .file-input input[type=file]{position:absolute;left:0;top:0;opacity:0;width:100%;height:100%;cursor:pointer}
+    .status-text{font-size:11px;color:#777}
+    .badge{background:#3498db;color:#fff;border-radius:999px;padding:2px 8px;font-size:11px;margin-left:4px}
+    .nowrap{white-space:nowrap}
+    .text-right{text-align:right}
+    @media (max-width:768px){
+      header{flex-direction:column;align-items:flex-start;gap:6px}
+      .toolbar{flex-direction:column;align-items:flex-start}
+      table{min-width:100%}
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>数据报表管理网站</h1>
+    <small>支持本地文件导入 / 导出，实现报表数据持久化管理</small>
+  </div>
+  <div class="status-text">
+    本地存储键：<code>reportManagerData</code><br/>
+    自动保存到 localStorage，可导出为 JSON 文件到磁盘
+  </div>
+</header>
+
+<main>
+  <!-- 新增 / 编辑表单 -->
+  <section class="panel">
+    <div class="panel-title">报表录入 / 编辑</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>报表名称</label>
+        <input type="text" id="name" placeholder="例如：2026年5月销售报表" />
+      </div>
+      <div class="form-group">
+        <label>报表日期</label>
+        <input type="date" id="date" />
+      </div>
+      <div class="form-group">
+        <label>指标数值</label>
+        <input type="number" id="value" placeholder="例如：12345.67" step="0.01" />
+      </div>
+      <div class="form-group">
+        <label>分类</label>
+        <input type="text" id="category" placeholder="例如：销售 / 财务 / 运营" />
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group" style="flex:1 1 100%;">
+        <label>备注说明</label>
+        <textarea id="remark" placeholder="可填写数据范围、统计口径等说明"></textarea>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="saveBtn">保存记录</button>
+      <button class="secondary" id="resetBtn">清空表单</button>
+      <span class="status-text" id="editStatus">当前为新增模式</span>
+    </div>
+  </section>
+
+  <!-- 工具栏：搜索 / 导入 / 导出 -->
+  <section class="panel">
+    <div class="panel-title">数据管理工具</div>
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <div class="form-group">
+          <label>搜索（名称 / 分类 / 备注模糊匹配）</label>
+          <input type="text" id="searchInput" placeholder="输入关键字过滤列表" />
+        </div>
+        <div class="form-group">
+          <label>快速筛选分类</label>
+          <select id="categoryFilter">
+            <option value="">全部分类</option>
+          </select>
+        </div>
+      </div>
+      <div class="toolbar-right">
+        <button class="secondary" id="exportBtn">导出为 JSON 文件</button>
+        <label class="file-input">
+          <button class="secondary">从本地 JSON 导入</button>
+          <input type="file" id="importFile" accept=".json,application/json" />
+        </label>
+        <button class="danger" id="clearAllBtn">清空全部数据</button>
+      </div>
+    </div>
+    <div class="status-text" id="summaryText"></div>
+  </section>
+
+  <!-- 表格展示 -->
+  <section class="panel">
+    <div class="panel-title">报表数据列表</div>
+    <div class="table-wrapper">
+      <table id="dataTable">
+        <thead>
+        <tr>
+          <th class="sortable" data-key="id">ID<span></span></th>
+          <th class="sortable" data-key="name">报表名称<span></span></th>
+          <th class="sortable" data-key="date">日期<span></span></th>
+          <th class="sortable text-right" data-key="value">指标数值<span></span></th>
+          <th class="sortable" data-key="category">分类<span></span></th>
+          <th>备注</th>
+          <th class="nowrap">操作</th>
+        </tr>
+        </thead>
+        <tbody id="tableBody">
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  const STORAGE_KEY = 'reportManagerData_v1';
+
+  let data = [];
+  let editId = null;
+  let sortState = { key: 'id', dir: 'asc' };
+  let searchKeyword = '';
+  let filterCategory = '';
+
+  // DOM
+  const nameInput = document.getElementById('name');
+  const dateInput = document.getElementById('date');
+  const valueInput = document.getElementById('value');
+  const categoryInput = document.getElementById('category');
+  const remarkInput = document.getElementById('remark');
+
+  const saveBtn = document.getElementById('saveBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const editStatus = document.getElementById('editStatus');
+
+  const searchInput = document.getElementById('searchInput');
+  const categoryFilter = document.getElementById('categoryFilter');
+  const exportBtn = document.getElementById('exportBtn');
+  const importFile = document.getElementById('importFile');
+  const clearAllBtn = document.getElementById('clearAllBtn');
+  const summaryText = document.getElementById('summaryText');
+
+  const tableBody = document.getElementById('tableBody');
+  const table = document.getElementById('dataTable');
+
+  // 工具函数
+  function loadFromLocal() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed;
+    } catch (e) {
+      console.warn('读取本地存储失败:', e);
+      return [];
+    }
+  }
+
+  function saveToLocal() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch (e) {
+      alert('保存到本地 localStorage 失败：' + e.message);
+    }
+  }
+
+  function resetForm() {
+    editId = null;
+    nameInput.value = '';
+    dateInput.value = '';
+    valueInput.value = '';
+    categoryInput.value = '';
+    remarkInput.value = '';
+    editStatus.textContent = '当前为新增模式';
+    saveBtn.textContent = '保存记录';
+  }
+
+  function generateId() {
+    const ts = Date.now();
+    const rand = Math.floor(Math.random() * 1000);
+    return ts * 1000 + rand;
+  }
+
+  function applyFiltersAndSort() {
+    let list = [...data];
+
+    if (searchKeyword.trim()) {
+      const kw = searchKeyword.trim().toLowerCase();
+      list = list.filter(item => {
+        return (
+          (item.name || '').toLowerCase().includes(kw) ||
+          (item.category || '').toLowerCase().includes(kw) ||
+          (item.remark || '').toLowerCase().includes(kw)
+        );
+      });
+    }
+
+    if (filterCategory) {
+      list = list.filter(item => item.category === filterCategory);
+    }
+
+    const { key, dir } = sortState;
+    list.sort((a, b) => {
+      let va = a[key];
+      let vb = b[key];
+
+      if (key === 'value') {
+        va = Number(va) || 0;
+        vb = Number(vb) || 0;
+      } else if (key === 'date') {
+        va = va || '';
+        vb = vb || '';
+      } else if (key === 'id') {
+        va = Number(va);
+        vb = Number(vb);
+      } else {
+        va = (va || '').toString().toLowerCase();
+        vb = (vb || '').toString().toLowerCase();
+      }
+
+      if (va < vb) return dir === 'asc' ? -1 : 1;
+      if (va > vb) return dir === 'asc' ? 1 : -1;
+      return 0;
+    });
+
+    return list;
+  }
+
+  function renderCategoryFilterOptions() {
+    const set = new Set();
+    data.forEach(d => { if (d.category) set.add(d.category); });
+    const current = categoryFilter.value;
+    categoryFilter.innerHTML = '<option value="">全部分类</option>';
+    Array.from(set).sort().forEach(cat => {
+      const opt = document.createElement('option');
+      opt.value = cat;
+      opt.textContent = cat;
+      categoryFilter.appendChild(opt);
+    });
+    categoryFilter.value = current || '';
+  }
+
+  function renderSummary(list) {
+    const totalCount = data.length;
+    const showCount = list.length;
+    const sum = list.reduce((s, i) => s + (Number(i.value) || 0), 0);
+    summaryText.textContent =
+      `总记录数：${totalCount} 条，当前显示：${showCount} 条，当前列表数值合计：${sum.toFixed(2)}`;
+  }
+
+  function renderTable() {
+    const list = applyFiltersAndSort();
+    tableBody.innerHTML = '';
+
+    if (list.length === 0) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 7;
+      td.style.textAlign = 'center';
+      td.style.color = '#777';
+      td.textContent = '暂无数据，请先新增报表记录或从本地文件导入。';
+      tr.appendChild(td);
+      tableBody.appendChild(tr);
+      renderSummary(list);
+      return;
+    }
+
+    list.forEach(item => {
+      const tr = document.createElement('tr');
+
+      const tdId = document.createElement('td');
+      tdId.textContent = item.id;
+      tr.appendChild(tdId);
+
+      const tdName = document.createElement('td');
+      tdName.textContent = item.name || '';
+      tr.appendChild(tdName);
+
+      const tdDate = document.createElement('td');
+      tdDate.textContent = item.date || '';
+      tr.appendChild(tdDate);
+
+      const tdVal = document.createElement('td');
+      tdVal.className = 'text-right';
+      tdVal.textContent = item.value !== undefined && item.value !== null && item.value !== ''
+        ? Number(item.value).toFixed(2)
+        : '';
+      tr.appendChild(tdVal);
+
+      const tdCat = document.createElement('td');
+      if (item.category) {
+        const span = document.createElement('span');
+        span.className = 'tag';
+        span.textContent = item.category;
+        tdCat.appendChild(span);
+      } else {
+        tdCat.textContent = '';
+      }
+      tr.appendChild(tdCat);
+
+      const tdRemark = document.createElement('td');
+      tdRemark.textContent = item.remark || '';
+      tr.appendChild(tdRemark);
+
+      const tdOps = document.createElement('td');
+      tdOps.className = 'nowrap';
+
+      const editBtn = document.createElement('button');
+      editBtn.className = 'secondary';
+      editBtn.textContent = '编辑';
+      editBtn.addEventListener('click', () => onEdit(item.id));
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'danger';
+      delBtn.textContent = '删除';
+      delBtn.addEventListener('click', () => onDelete(item.id));
+
+      tdOps.appendChild(editBtn);
+      tdOps.appendChild(delBtn);
+      tr.appendChild(tdOps);
+
+      tableBody.appendChild(tr);
+    });
+
+    renderSummary(list);
+    renderSortIcons();
+  }
+
+  function renderSortIcons() {
+    const ths = table.querySelectorAll('th.sortable');
+    ths.forEach(th => {
+      const span = th.querySelector('span');
+      const key = th.getAttribute('data-key');
+      if (!span) return;
+      if (sortState.key === key) {
+        span.textContent = sortState.dir === 'asc' ? '▲' : '▼';
+        span.style.opacity = '1';
+      } else {
+        span.textContent = '';
+        span.style.opacity = '0.5';
+      }
+    });
+  }
+
+  // 事件处理
+  function onSave() {
+    const name = nameInput.value.trim();
+    const date = dateInput.value;
+    const value = valueInput.value;
+    const category = categoryInput.value.trim();
+    const remark = remarkInput.value.trim();
+
+    if (!name) {
+      alert('请填写报表名称');
+      return;
+    }
+
+    const record = {
+      id: editId || generateId(),
+      name,
+      date,
+      value: value === '' ? null : Number(value),
+      category,
+      remark
+    };
+
+    if (editId) {
+      const idx = data.findIndex(d => d.id === editId);
+      if (idx >= 0) data[idx] = record;
+    } else {
+      data.push(record);
+    }
+
+    saveToLocal();
+    renderCategoryFilterOptions();
+    renderTable();
+    resetForm();
+  }
+
+  function onEdit(id) {
+    const item = data.find(d => d.id === id);
+    if (!item) return;
+    editId = id;
+    nameInput.value = item.name || '';
+    dateInput.value = item.date || '';
+    valueInput.value = item.value !== null && item.value !== undefined ? item.value : '';
+    categoryInput.value = item.category || '';
+    remarkInput.value = item.remark || '';
+    editStatus.textContent = '正在编辑 ID = ' + id + ' 的记录';
+    saveBtn.textContent = '保存修改';
+  }
+
+  function onDelete(id) {
+    if (!confirm('确认要删除该记录吗？')) return;
+    data = data.filter(d => d.id !== id);
+    saveToLocal();
+    renderCategoryFilterOptions();
+    renderTable();
+    if (editId === id) resetForm();
+  }
+
+  function onSearchChange(e) {
+    searchKeyword = e.target.value || '';
+    renderTable();
+  }
+
+  function onCategoryFilterChange(e) {
+    filterCategory = e.target.value || '';
+    renderTable();
+  }
+
+  function onSortClick(key) {
+    if (sortState.key === key) {
+      sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
+    } else {
+      sortState.key = key;
+      sortState.dir = 'asc';
+    }
+    renderTable();
+  }
+
+  function onExport() {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const ts = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    const filename = `报表数据_${ts.getFullYear()}-${pad(ts.getMonth()+1)}-${pad(ts.getDate())}_${pad(ts.getHours())}${pad(ts.getMinutes())}${pad(ts.getSeconds())}.json`;
+
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function onImportFileChange(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function (evt) {
+      try {
+        const text = evt.target.result;
+        const imported = JSON.parse(text);
+        if (!Array.isArray(imported)) {
+          alert('导入失败：JSON 格式不正确，应为数组。');
+          return;
+        }
+        const normalized = imported.map((item, idx) => ({
+          id: item.id || generateId() + idx,
+          name: item.name || '',
+          date: item.date || '',
+          value: item.value === '' || item.value === undefined ? null : Number(item.value),
+          category: item.category || '',
+          remark: item.remark || ''
+        }));
+        if (!confirm(`即将导入 ${normalized.length} 条记录。\n\n选择“确定”：与现有数据合并。\n选择“取消”：放弃导入。`)) {
+          return;
+        }
+        const existingIds = new Set(data.map(d => d.id));
+        normalized.forEach(item => {
+          if (existingIds.has(item.id)) {
+            item.id = generateId();
+          }
+        });
+        data = data.concat(normalized);
+        saveToLocal();
+        renderCategoryFilterOptions();
+        renderTable();
+        alert('导入完成，共合并 ' + normalized.length + ' 条记录。');
+      } catch (err) {
+        alert('导入失败：' + err.message);
+      } finally {
+        e.target.value = '';
+      }
+    };
+    reader.readAsText(file, 'utf-8');
+  }
+
+  function onClearAll() {
+    if (!confirm('确认要清空全部数据吗？此操作仅影响本地浏览器存储。')) return;
+    data = [];
+    saveToLocal();
+    renderCategoryFilterOptions();
+    renderTable();
+    resetForm();
+  }
+
+  function initSortEvents() {
+    const ths = table.querySelectorAll('th.sortable');
+    ths.forEach(th => {
+      const key = th.getAttribute('data-key');
+      th.addEventListener('click', () => onSortClick(key));
+    });
+  }
+
+  function init() {
+    data = loadFromLocal();
+    renderCategoryFilterOptions();
+    renderTable();
+    initSortEvents();
+
+    saveBtn.addEventListener('click', onSave);
+    resetBtn.addEventListener('click', resetForm);
+    searchInput.addEventListener('input', onSearchChange);
+    categoryFilter.addEventListener('change', onCategoryFilterChange);
+    exportBtn.addEventListener('click', onExport);
+    importFile.addEventListener('change', onImportFileChange);
+    clearAllBtn.addEventListener('click', onClearAll);
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>待办事项应用</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+      background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 100%);
+      color: #1f2937;
+      min-height: 100vh;
+      padding: 32px 16px;
+    }
+
+    .app {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    .header {
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    .header h1 {
+      font-size: 36px;
+      color: #111827;
+      margin-bottom: 8px;
+    }
+
+    .header p {
+      color: #6b7280;
+      font-size: 15px;
+    }
+
+    .main-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+      border-radius: 24px;
+      overflow: hidden;
+    }
+
+    .top-panel {
+      padding: 24px;
+      border-bottom: 1px solid #eef2f7;
+      background: linear-gradient(135deg, #ffffff, #f8fbff);
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr auto;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    input, select, button {
+      border: 1px solid #dbe3ee;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 14px;
+      outline: none;
+      transition: all .2s ease;
+    }
+
+    input:focus, select:focus {
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12);
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: #4f46e5;
+      color: #fff;
+      font-weight: 600;
+      min-width: 110px;
+    }
+
+    button:hover {
+      background: #4338ca;
+    }
+
+    .btn-light {
+      background: #eef2ff;
+      color: #4338ca;
+      border: 1px solid #c7d2fe;
+    }
+
+    .btn-light:hover {
+      background: #e0e7ff;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .filters {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: #f3f4f6;
+      color: #4b5563;
+      border: none;
+      min-width: auto;
+    }
+
+    .filter-btn.active {
+      background: #4f46e5;
+      color: #fff;
+    }
+
+    .stats {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat {
+      background: #f8fafc;
+      border: 1px solid #e5e7eb;
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 13px;
+      color: #475569;
+    }
+
+    .content {
+      padding: 24px;
+    }
+
+    .todo-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .todo-item {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 14px;
+      align-items: start;
+      background: #fff;
+      border: 1px solid #edf2f7;
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+    }
+
+    .check {
+      width: 22px;
+      height: 22px;
+      margin-top: 2px;
+      accent-color: #4f46e5;
+      cursor: pointer;
+    }
+
+    .todo-main h3 {
+      font-size: 16px;
+      margin-bottom: 8px;
+      color: #111827;
+      line-height: 1.4;
+    }
+
+    .todo-main p {
+      font-size: 14px;
+      color: #6b7280;
+      margin-bottom: 10px;
+      line-height: 1.6;
+    }
+
+    .meta {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .priority-high {
+      background: #fef2f2;
+      color: #dc2626;
+    }
+
+    .priority-medium {
+      background: #fff7ed;
+      color: #ea580c;
+    }
+
+    .priority-low {
+      background: #ecfeff;
+      color: #0891b2;
+    }
+
+    .status-pending {
+      background: #eff6ff;
+      color: #2563eb;
+    }
+
+    .status-done {
+      background: #ecfdf5;
+      color: #16a34a;
+    }
+
+    .todo-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .todo-actions button {
+      min-width: auto;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+    }
+
+    .todo-actions .edit {
+      background: #eef2ff;
+      color: #4338ca;
+    }
+
+    .todo-actions .delete {
+      background: #fef2f2;
+      color: #dc2626;
+    }
+
+    .todo-actions .done {
+      background: #ecfdf5;
+      color: #16a34a;
+    }
+
+    .completed .todo-main h3,
+    .completed .todo-main p {
+      text-decoration: line-through;
+      color: #9ca3af;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 48px 20px;
+      color: #94a3b8;
+      font-size: 15px;
+    }
+
+    .footer-bar {
+      margin-top: 18px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .footer-bar button {
+      min-width: auto;
+      padding: 10px 14px;
+    }
+
+    @media (max-width: 768px) {
+      .input-row {
+        grid-template-columns: 1fr;
+      }
+
+      .todo-item {
+        grid-template-columns: 1fr;
+      }
+
+      .toolbar,
+      .footer-bar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .todo-actions {
+        justify-content: flex-start;
+      }
+
+      .header h1 {
+        font-size: 28px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>待办事项应用</h1>
+      <p>记录今天要做的事，专注重要任务，高效完成每一天</p>
+    </div>
+
+    <div class="main-card">
+      <div class="top-panel">
+        <div class="input-row">
+          <input id="taskInput" type="text" placeholder="输入待办事项标题，例如：完成项目周报" />
+          <select id="priorityInput">
+            <option value="high">高优先级</option>
+            <option value="medium" selected>中优先级</option>
+            <option value="low">低优先级</option>
+          </select>
+          <input id="descInput" type="text" placeholder="补充说明（可选）" />
+          <button id="addBtn">添加事项</button>
+        </div>
+
+        <div class="toolbar">
+          <div class="filters">
+            <button class="filter-btn active" data-filter="all">全部</button>
+            <button class="filter-btn" data-filter="pending">进行中</button>
+            <button class="filter-btn" data-filter="done">已完成</button>
+            <button class="filter-btn" data-filter="high">高优先级</button>
+          </div>
+
+          <div class="stats">
+            <div class="stat">总任务：<span id="totalCount">0</span></div>
+            <div class="stat">进行中：<span id="pendingCount">0</span></div>
+            <div class="stat">已完成：<span id="doneCount">0</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div id="todoList" class="todo-list"></div>
+
+        <div class="footer-bar">
+          <div style="color:#64748b;font-size:14px;">
+            小提示：点击复选框可快速切换完成状态
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button id="clearDoneBtn" class="btn-light">清除已完成</button>
+            <button id="resetBtn" class="btn-light">重置示例数据</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const taskInput = document.getElementById('taskInput');
+    const descInput = document.getElementById('descInput');
+    const priorityInput = document.getElementById('priorityInput');
+    const addBtn = document.getElementById('addBtn');
+    const todoList = document.getElementById('todoList');
+    const totalCount = document.getElementById('totalCount');
+    const pendingCount = document.getElementById('pendingCount');
+    const doneCount = document.getElementById('doneCount');
+    const clearDoneBtn = document.getElementById('clearDoneBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const filterButtons = document.querySelectorAll('.filter-btn');
+
+    let currentFilter = 'all';
+
+    let todos = [
+      {
+        id: 1,
+        title: '完成项目周报',
+        desc: '整理本周销售数据并发送给部门经理',
+        priority: 'high',
+        done: false
+      },
+      {
+        id: 2,
+        title: '预约产品评审会议',
+        desc: '与设计、开发确认下个版本功能范围',
+        priority: 'medium',
+        done: false
+      },
+      {
+        id: 3,
+        title: '处理邮箱未读消息',
+        desc: '优先回复客户合作相关邮件',
+        priority: 'low',
+        done: true
+      }
+    ];
+
+    function getPriorityText(priority) {
+      if (priority === 'high') return '高优先级';
+      if (priority === 'medium') return '中优先级';
+      return '低优先级';
+    }
+
+    function renderTodos() {
+      let filteredTodos = todos.filter(todo => {
+        if (currentFilter === 'pending') return !todo.done;
+        if (currentFilter === 'done') return todo.done;
+        if (currentFilter === 'high') return todo.priority === 'high';
+        return true;
+      });
+
+      todoList.innerHTML = '';
+
+      if (filteredTodos.length === 0) {
+        todoList.innerHTML = `<div class="empty">当前没有符合条件的待办事项</div>`;
+      } else {
+        filteredTodos.forEach(todo => {
+          const item = document.createElement('div');
+          item.className = `todo-item ${todo.done ? 'completed' : ''}`;
+
+          item.innerHTML = `
+            <input class="check" type="checkbox" ${todo.done ? 'checked' : ''} onchange="toggleTodo(${todo.id})" />
+            <div class="todo-main">
+              <h3>${todo.title}</h3>
+              <p>${todo.desc || '暂无补充说明'}</p>
+              <div class="meta">
+                <span class="tag ${todo.priority === 'high' ? 'priority-high' : todo.priority === 'medium' ? 'priority-medium' : 'priority-low'}">
+                  ${getPriorityText(todo.priority)}
+                </span>
+                <span class="tag ${todo.done ? 'status-done' : 'status-pending'}">
+                  ${todo.done ? '已完成' : '进行中'}
+                </span>
+              </div>
+            </div>
+            <div class="todo-actions">
+              <button class="edit" onclick="editTodo(${todo.id})">编辑</button>
+              <button class="done" onclick="toggleTodo(${todo.id})">${todo.done ? '恢复' : '完成'}</button>
+              <button class="delete" onclick="deleteTodo(${todo.id})">删除</button>
+            </div>
+          `;
+          todoList.appendChild(item);
+        });
+      }
+
+      totalCount.textContent = todos.length;
+      pendingCount.textContent = todos.filter(t => !t.done).length;
+      doneCount.textContent = todos.filter(t => t.done).length;
+    }
+
+    function addTodo() {
+      const title = taskInput.value.trim();
+      const desc = descInput.value.trim();
+      const priority = priorityInput.value;
+
+      if (!title) {
+        alert('请输入待办事项标题');
+        taskInput.focus();
+        return;
+      }
+
+      todos.unshift({
+        id: Date.now(),
+        title,
+        desc,
+        priority,
+        done: false
+      });
+
+      taskInput.value = '';
+      descInput.value = '';
+      priorityInput.value = 'medium';
+      renderTodos();
+    }
+
+    function toggleTodo(id) {
+      todos = todos.map(todo =>
+        todo.id === id ? { ...todo, done: !todo.done } : todo
+      );
+      renderTodos();
+    }
+
+    function deleteTodo(id) {
+      const ok = confirm('确定删除这条待办事项吗？');
+      if (!ok) return;
+      todos = todos.filter(todo => todo.id !== id);
+      renderTodos();
+    }
+
+    function editTodo(id) {
+      const todo = todos.find(t => t.id === id);
+      if (!todo) return;
+
+      const newTitle = prompt('编辑标题', todo.title);
+      if (newTitle === null) return;
+
+      const newDesc = prompt('编辑说明', todo.desc || '');
+      if (newDesc === null) return;
+
+      todos = todos.map(t =>
+        t.id === id
+          ? { ...t, title: newTitle.trim() || t.title, desc: newDesc.trim() }
+          : t
+      );
+      renderTodos();
+    }
+
+    addBtn.addEventListener('click', addTodo);
+
+    taskInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') addTodo();
+    });
+
+    filterButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterButtons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        renderTodos();
+      });
+    });
+
+    clearDoneBtn.addEventListener('click', () => {
+      todos = todos.filter(todo => !todo.done);
+      renderTodos();
+    });
+
+    resetBtn.addEventListener('click', () => {
+      todos = [
+        {
+          id: 1,
+          title: '完成项目周报',
+          desc: '整理本周销售数据并发送给部门经理',
+          priority: 'high',
+          done: false
+        },
+        {
+          id: 2,
+          title: '预约产品评审会议',
+          desc: '与设计、开发确认下个版本功能范围',
+          priority: 'medium',
+          done: false
+        },
+        {
+          id: 3,
+          title: '处理邮箱未读消息',
+          desc: '优先回复客户合作相关邮件',
+          priority: 'low',
+          done: true
+        }
+      ];
+      currentFilter = 'all';
+      filterButtons.forEach(b => b.classList.remove('active'));
+      document.querySelector('[data-filter="all"]').classList.add('active');
+      renderTodos();
+    });
+
+    renderTodos();
+
+    window.toggleTodo = toggleTodo;
+    window.deleteTodo = deleteTodo;
+    window.editTodo = editTodo;
+  </script>
+</body>
+</html>

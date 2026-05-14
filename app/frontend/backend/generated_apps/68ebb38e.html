@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>表单页面</title>
+  <style>
+    :root{
+      --bg:#f5f7fb;
+      --card:#ffffff;
+      --primary:#4f46e5;
+      --primary-light:#eef2ff;
+      --text:#1f2937;
+      --muted:#6b7280;
+      --border:#e5e7eb;
+      --success:#16a34a;
+      --danger:#dc2626;
+      --shadow:0 10px 30px rgba(0,0,0,.08);
+      --radius:16px;
+    }
+
+    *{box-sizing:border-box;}
+    body{
+      margin:0;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+      background:linear-gradient(180deg,#f8fafc 0%,#eef2ff 100%);
+      color:var(--text);
+      min-height:100vh;
+    }
+
+    .container{
+      max-width:720px;
+      margin:0 auto;
+      padding:24px 16px 40px;
+    }
+
+    .header{
+      text-align:center;
+      margin-bottom:20px;
+    }
+
+    .header h1{
+      margin:0 0 8px;
+      font-size:28px;
+      font-weight:700;
+    }
+
+    .header p{
+      margin:0;
+      color:var(--muted);
+      font-size:14px;
+    }
+
+    .card{
+      background:var(--card);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:20px;
+    }
+
+    .form-group{
+      margin-bottom:18px;
+    }
+
+    label{
+      display:block;
+      margin-bottom:8px;
+      font-size:14px;
+      font-weight:600;
+    }
+
+    .required::after{
+      content:" *";
+      color:var(--danger);
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="tel"],
+    input[type="date"],
+    input[type="number"],
+    select,
+    textarea{
+      width:100%;
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:12px 14px;
+      font-size:15px;
+      outline:none;
+      transition:.2s ease;
+      background:#fff;
+    }
+
+    textarea{
+      min-height:110px;
+      resize:vertical;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus{
+      border-color:var(--primary);
+      box-shadow:0 0 0 4px rgba(79,70,229,.12);
+    }
+
+    .row{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:14px;
+    }
+
+    .option-group{
+      display:flex;
+      flex-wrap:wrap;
+      gap:12px 18px;
+      padding:4px 2px;
+    }
+
+    .option{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      font-size:14px;
+      color:var(--text);
+    }
+
+    .option input{
+      accent-color:var(--primary);
+      width:16px;
+      height:16px;
+    }
+
+    .hint{
+      margin-top:6px;
+      font-size:12px;
+      color:var(--muted);
+    }
+
+    .actions{
+      display:flex;
+      gap:12px;
+      margin-top:8px;
+    }
+
+    button{
+      border:none;
+      border-radius:12px;
+      padding:12px 18px;
+      font-size:15px;
+      font-weight:600;
+      cursor:pointer;
+      transition:.2s ease;
+      flex:1;
+    }
+
+    .btn-primary{
+      background:var(--primary);
+      color:#fff;
+    }
+
+    .btn-primary:hover{
+      filter:brightness(1.03);
+      transform:translateY(-1px);
+    }
+
+    .btn-secondary{
+      background:#f3f4f6;
+      color:#111827;
+    }
+
+    .btn-secondary:hover{
+      background:#e5e7eb;
+    }
+
+    .result{
+      margin-top:18px;
+      padding:14px;
+      border-radius:12px;
+      background:var(--primary-light);
+      border:1px dashed #c7d2fe;
+      display:none;
+      white-space:pre-wrap;
+      font-size:14px;
+      line-height:1.6;
+    }
+
+    .footer{
+      text-align:center;
+      color:var(--muted);
+      font-size:12px;
+      margin-top:16px;
+    }
+
+    @media (max-width:640px){
+      .row{
+        grid-template-columns:1fr;
+      }
+      .header h1{
+        font-size:24px;
+      }
+      .card{
+        padding:16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>📋 表单页面</h1>
+      <p>一个简洁美观的 H5 表单示例，可直接使用或二次修改</p>
+    </div>
+
+    <div class="card">
+      <form id="infoForm">
+        <div class="row">
+          <div class="form-group">
+            <label class="required" for="name">姓名</label>
+            <input id="name" name="name" type="text" placeholder="请输入您的姓名" required />
+          </div>
+          <div class="form-group">
+            <label class="required" for="gender">性别</label>
+            <select id="gender" name="gender" required>
+              <option value="">请选择</option>
+              <option>男</option>
+              <option>女</option>
+              <option>其他</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="form-group">
+            <label class="required" for="phone">手机号</label>
+            <input id="phone" name="phone" type="tel" placeholder="请输入手机号" required />
+          </div>
+          <div class="form-group">
+            <label for="email">邮箱</label>
+            <input id="email" name="email" type="email" placeholder="请输入邮箱地址" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="form-group">
+            <label for="birthday">出生日期</label>
+            <input id="birthday" name="birthday" type="date" />
+          </div>
+          <div class="form-group">
+            <label for="age">年龄</label>
+            <input id="age" name="age" type="number" min="0" max="120" placeholder="请输入年龄" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="required">兴趣爱好</label>
+          <div class="option-group">
+            <label class="option"><input type="checkbox" name="hobby" value="阅读" /> 阅读</label>
+            <label class="option"><input type="checkbox" name="hobby" value="运动" /> 运动</label>
+            <label class="option"><input type="checkbox" name="hobby" value="音乐" /> 音乐</label>
+            <label class="option"><input type="checkbox" name="hobby" value="旅行" /> 旅行</label>
+            <label class="option"><input type="checkbox" name="hobby" value="摄影" /> 摄影</label>
+          </div>
+          <div class="hint">请至少选择一项兴趣爱好</div>
+        </div>
+
+        <div class="form-group">
+          <label class="required">报名类型</label>
+          <div class="option-group">
+            <label class="option"><input type="radio" name="type" value="个人" required /> 个人</label>
+            <label class="option"><input type="radio" name="type" value="团队" /> 团队</label>
+            <label class="option"><input type="radio" name="type" value="企业" /> 企业</label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="city">所在城市</label>
+          <select id="city" name="city">
+            <option value="">请选择城市</option>
+            <option>北京</option>
+            <option>上海</option>
+            <option>广州</option>
+            <option>深圳</option>
+            <option>杭州</option>
+            <option>成都</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="remark">备注信息</label>
+          <textarea id="remark" name="remark" placeholder="请输入补充说明..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="option">
+            <input type="checkbox" id="agree" required />
+            我已阅读并同意相关条款
+          </label>
+        </div>
+
+        <div class="actions">
+          <button type="reset" class="btn-secondary">重置</button>
+          <button type="submit" class="btn-primary">提交表单</button>
+        </div>
+      </form>
+
+      <div class="result" id="result"></div>
+    </div>
+
+    <div class="footer">支持移动端自适应 · 纯 HTML / CSS / JS</div>
+  </div>
+
+  <script>
+    const form = document.getElementById('infoForm');
+    const result = document.getElementById('result');
+
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const hobbies = [...document.querySelectorAll('input[name="hobby"]:checked')].map(el => el.value);
+      if (hobbies.length === 0) {
+        alert('请至少选择一项兴趣爱好');
+        return;
+      }
+
+      const formData = new FormData(form);
+      const data = {
+        姓名: formData.get('name') || '',
+        性别: formData.get('gender') || '',
+        手机号: formData.get('phone') || '',
+        邮箱: formData.get('email') || '',
+        出生日期: formData.get('birthday') || '',
+        年龄: formData.get('age') || '',
+        兴趣爱好: hobbies.join('、'),
+        报名类型: formData.get('type') || '',
+        所在城市: formData.get('city') || '',
+        备注信息: formData.get('remark') || ''
+      };
+
+      result.style.display = 'block';
+      result.textContent =
+`提交成功 ✅
+
+您填写的信息如下：
+姓名：${data.姓名}
+性别：${data.性别}
+手机号：${data.手机号}
+邮箱：${data.邮箱}
+出生日期：${data.出生日期}
+年龄：${data.年龄}
+兴趣爱好：${data.兴趣爱好}
+报名类型：${data.报名类型}
+所在城市：${data.所在城市}
+备注信息：${data.备注信息 || '无'}`;
+    });
+
+    form.addEventListener('reset', function() {
+      setTimeout(() => {
+        result.style.display = 'none';
+        result.textContent = '';
+      }, 0);
+    });
+  </script>
+</body>
+</html>
